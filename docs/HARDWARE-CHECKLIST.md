@@ -330,6 +330,14 @@ Nothing here has run on a real model yet.
 - [ ] The Undo / Redo tooltips read right after your usual steps (drawing, moving, prompts, LoRAs); say which steps only read "A change to the node"
 - [ ] The Separate button's ▾ is easy to hit next to the word, and a click on the word still switches Separate
 
+## Round 104: Show in File Explorer (Save Image)
+- [ ] Windows, Firefox: after a run, the folder button opens File Explorer IN FRONT of the browser with the saved image selected
+- [ ] The same with the folder already open in an Explorer window (it is reused and scrolls to the file), and with that window minimised
+- [ ] A batch of 4: all four images are selected; JPEG with a .json beside it: only the picture is selected
+- [ ] A filename_prefix with a subfolder, and an output folder on another drive (a link), if you use one
+- [ ] ComfyUI opened from another computer on the network: the button is greyed and says why
+- [ ] If the window ever stays behind: ComfyUI's console says which Explorer windows it saw (their titles)
+
 ## Round 103: Select, sockets, loading, the middle button
 - [ ] Select tool on your own layouts with overlapping regions: a press takes the region you see; Alt+drag moves a covered one; Firefox too
 - [ ] Middle-button drag from the toolbar, the list and the bottom bar of the Region Genie node moves the graph (legacy mode and Nodes 2.0, Firefox); on the canvas it still moves the picture

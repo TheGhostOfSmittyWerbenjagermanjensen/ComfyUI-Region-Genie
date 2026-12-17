@@ -388,18 +388,6 @@ The owner's choices on the six items left from the round-33 review (see the chan
 
 ## 5. Open items and offered ideas
 
-**IN PROGRESS, round 104 (Dec 17): "Show in File Explorer" on Save Image (Region Genie).** Delete this block when the round is done and its notes are in the changelog.
-- Asked: a way on the Save Image node to open the system's file explorer with the saved image selected, done the way the owner's Datasetup does it (https://github.com/TheGhostOfSmittyWerbenjagermanjensen/Datasetup, MIT, the owner's own: `datasetup_server.py` functions `_explorer_window`, `_windows_to_front`, `_reveal_windows`, `reveal`, route `/api/reveal`; page side `src/js/reveal.js`). That repository is only read, never changed.
-- Decided by the owner (mock-up: https://claude.ai/artifact/LV1EmSnB9xps8earNgn1SM): **option A**: one folder button at the right end of the saved-files line (`.rg-save-out`). No list, no right-click menu. A batch run selects ALL of its images; a JPEG's workflow `.json` is not selected.
-- States (the mock-up's fourth board): greyed before the first run ("Nothing is saved yet. Run the workflow first."); usable after a run, also once a setting changed (the files of the last run); greyed with "The file explorer opens on the computer ComfyUI runs on, so this works only from that computer." when the browser is on another computer; messages "That file is not there any more." and (Linux, no selecting) "The folder is open. This file manager cannot be told which file to select." The label follows the system: Show in File Explorer / Show in Finder / Show in the file manager.
-- How (plan): new `reveal.py` (ported from Datasetup): Windows `SHOpenFolderAndSelectItems` (reuses a window that shows the folder; `explorer /select` as the fallback), then the window is brought in front of the browser (find the `CabinetWClass` window titled like the folder, up to 1.5 s; restore if minimised; `AttachThreadInput` to the foreground window's thread around `BringWindowToTop` + `SetForegroundWindow`). macOS `open -R`. Linux `org.freedesktop.FileManager1.ShowItems` by gdbus / dbus-send, else `xdg-open` on the folder (`selected: false`). Several files: the folder's id list plus one child per file in one `SHOpenFolderAndSelectItems` call.
-- Routes: `GET /region_genie/reveal_info` -> `{local, os}`; `POST /region_genie/reveal` with `{files: [{filename, subfolder}]}`: only callers on this computer (loopback), only files inside ComfyUI's output folder (real path checked), only files that exist. Env `RG_TEST_REVEAL=<file>`: the paths are written there instead of opening anything (for the tests).
-- JS: `js/save_image.js`: the button (Lucide `folder-open` into `LUCIDE` as `folderOpen`), the files of the last run kept from `message.images` (not saved with the workflow).
-- Tests to write: `tests/test_reveal.py` (path checks, the title matching, the env hook; in `run_py.sh`), checks in `tests/real_save_image.cjs` (states, a click writes the paths, a batch gives all its images, a JPEG's .json is left out). The test ComfyUI must be started with `RG_TEST_REVEAL` set.
-- Cannot be tested here: Windows (the window in front of the browser, several files selected), macOS, a Linux desktop. Into `docs/HARDWARE-CHECKLIST.md`.
-- After the build: manual (`docs/save-image.md`, `js/docs/Region-Genie_SaveImage.md`), picture (`tests/shot_readme.cjs`), changelog, version 0.63.0, `THIRD-PARTY-NOTICES.md` only if needed (Datasetup is the owner's own code).
-- Note for a new session: the cloud container was replaced on Dec 17. The test ComfyUI is no longer there: `bash tests/setup_real_comfy.sh` (see `tests/README.md`) before the real-ComfyUI suites.
-
 
 **Not verified on real hardware:** see `docs/HARDWARE-CHECKLIST.md` (no GPU in cloud sessions). Remove an item there when the owner reports it working.
 
@@ -412,6 +400,13 @@ The owner's choices on the six items left from the round-33 review (see the chan
 - Grow/shrink and flips change layer data; grow/shrink turns painted layers into pixels (a shape with nothing painted on it stays a shape).
 
 ## 6. How it was tested (for the next session)
+
+**Round 104: Show in File Explorer on Save Image** (`reveal.py`, `js/save_image.js`):
+- The folder button at the right end of the saved-files line (the owner's choice, option A of the mock-up https://claude.ai/artifact/LV1EmSnB9xps8earNgn1SM): one button, no list. A batch selects all its images; a JPEG's `.json` is not selected (the button takes `message.images`, which never has it). The files of the last run are kept on the node only, not in the workflow.
+- `reveal.py` is the owner's own way from Datasetup (`datasetup_server.py`), brought over: Windows asks the shell (`SHOpenFolderAndSelectItems`; several files: the folder's id list and each file's last id) and then brings the Explorer window in front of the browser (`_windows_to_front`: the window is found by its title, `explorer_window`; `AttachThreadInput` around `SetForegroundWindow`); `explorer /select` is the fallback. macOS `open -R`, Linux `FileManager1.ShowItems`, else `xdg-open` on the folder (`selected: false`, said on the line).
+- Routes `GET /region_genie/reveal_info` (`local`, `os`; `test` when in test mode) and `POST /region_genie/reveal` (`files: [{filename, subfolder}]`): only a browser on the same computer (loopback), only paths inside ComfyUI's output folder (`output_paths`: no `..`, no absolute path; links inside the output folder are followed, as people keep pictures on other drives that way).
+- `RG_TEST_REVEAL=<file>`: nothing is opened, the paths are written to the file. `verify.py` starts ComfyUI with it; `real_save_image.cjs` clicks the button only when the server says it is in that mode.
+- Not testable in a cloud session: every real file manager (Windows above all: the window in front, several files selected).
 
 **Round 103: sockets, loading, the middle button, Select:**
 - `input.link` is deprecated in newer frontends (1.59.1: a getter by the input's number; `= null` disconnects). Don't read it while a node is being shaped for loading, and never set it. `linkedIn()` is fine once a node is loaded. The remaining readers are `removeIn`, `renumberLinks`, `linkedIn` in `sockets.js`.
