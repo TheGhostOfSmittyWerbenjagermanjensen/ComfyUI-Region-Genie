@@ -104,6 +104,19 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     });
     check(`${M}: every input has a tooltip` + (tips.length ? ": " + tips.join(", ") : ""), !tips.length);
 
+    // ---- round 104: the folder button on the saved-files line ("Show in File Explorer"). The server tells the tests
+    // what it would have shown (RG_TEST_REVEAL, set by verify.py); without that switch nothing is clicked here, so
+    // that a run of this test never opens a file manager on somebody's desk
+    const rev = () => page.evaluate(() => { const b = document.querySelector(".rg-save-out .rg-save-reveal"); return b ? { off: b.disabled, tip: b.title, label: b.getAttribute("aria-label"), icon: !!b.querySelector("svg"), text: b.textContent.trim() } : null; });
+    const host = await page.evaluate(async () => (await fetch("/region_genie/reveal_info")).json());
+    const WORD = host.os === "win32" ? "Show in File Explorer" : host.os === "darwin" ? "Show in Finder" : "Show in the file manager";
+    const told = () => { try { return fs.readFileSync(host.test, "utf8").trim().split("\n").pop().split("\t"); } catch (e) { return []; } };
+    const clickRev = async () => { if (!host.test) return []; await page.locator(".rg-save-out .rg-save-reveal").first().click(); await sleep(500); return told(); };
+    check(`${M}: the server runs with RG_TEST_REVEAL (as verify.py starts it), so the button can be clicked here`, !!host.test && host.local === true);
+    let rb = await rev();
+    check(`${M}: before a run the folder button is there, greyed, an icon without words, and says why (${rb?.tip})`,
+        !!rb && rb.off && rb.icon && !rb.text && rb.label === WORD && rb.tip === `${WORD}: Nothing is saved yet. Run the workflow first.`);
+
     // runs, one per format
     const queue = async (fmt, extra = {}) => {
         await page.evaluate(([fmt, extra, run]) => {
@@ -126,6 +139,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const ls = (fmt) => { try { return fs.readdirSync(path.join(OUT, run)).filter((f) => f.startsWith(fmt + "_")).sort(); } catch (e) { return []; } };
     let r = await queue("png");
     check(`${M}: png run: 2 files, the readout shows the label and a size (${r.text})`, ls("png").join() === "png_00001.png,png_00002.png" && /PNG 3/.test(r.text) && /\d+(\.\d+)? (B|KB|MB)/.test(r.text));
+    rb = await rev();
+    check(`${M}: after a run of two images the button is on and says it selects both (${rb.tip})`, !rb.off && rb.tip === `${WORD}: Opens the folder with the 2 images of the last run selected, in front of the browser.`);
+    let shownFiles = await clickRev();
+    check(`${M}: a click shows both images of the run, in the run's folder (${shownFiles.map((p) => path.basename(p)).join(", ")})`,
+        shownFiles.length === 2 && shownFiles.every((p, i) => p === path.join(OUT, run, `png_0000${i + 1}_.png`)));
     r = await queue("webp");
     check(`${M}: webp run`, ls("webp").length === 2 && /WebP q90/.test(r.text));
     r = await queue("jpeg");
@@ -137,6 +155,17 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         check(`${M}: jpeg readout: the images' total, the .json files separate (${r.text})`, r.text.includes(`2 × JPEG q90 · ${kb(imgs)} total`)
             && r.text.includes(`+ 2 .json · ${kb(js)}`));
     }
+    // (the JPEG run above wrote a .json beside each picture: the button shows the pictures only)
+    shownFiles = await clickRev();
+    check(`${M}: after the JPEG run a click shows the two JPEGs, not their .json files (${shownFiles.map((p) => path.basename(p)).join(", ")})`,
+        shownFiles.length === 2 && shownFiles.every((p) => /jpeg_0000\d_\.jpe?g$/.test(p)) && fs.readdirSync(path.join(OUT, run)).some((f) => /^jpeg_.*\.json$/.test(f)));
+    // the first picture deleted: the other is still shown; both gone: said on the line
+    for (const p of shownFiles.slice(0, 1)) fs.unlinkSync(p);
+    const oneLeft = await clickRev();
+    for (const p of shownFiles.slice(1)) fs.unlinkSync(p);
+    if (host.test) { await page.locator(".rg-save-out .rg-save-reveal").first().click(); await sleep(600); }
+    const goneMsg = await page.evaluate(() => document.querySelector(".rg-save-out .rg-save-flash")?.textContent || "");
+    check(`${M}: a deleted picture is left out (${oneLeft.length} shown); with all of them gone the line says so (${goneMsg})`, oneLeft.length === 1 && oneLeft[0] === shownFiles[1] && goneMsg === "That file is not there any more.");
     r = await queue("avif");
     check(`${M}: avif run`, ls("avif").length === 2 && /AVIF q80/.test(r.text));
     // EXR (round 14): ComfyUI's own encoder; scene-linear float, the mask as alpha, the workflow in the header
@@ -159,8 +188,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         const out = document.querySelector(".rg-save-out"), fresh = !out.classList.contains("stale");
         const w = window.__sv.widgets.find((x) => x.name === "avif_quality"); w.value = 50; w.callback?.(50);
         await new Promise((r) => setTimeout(r, 100));
-        return { fresh, stale: out.classList.contains("stale"), tip: out.title, op: getComputedStyle(out).opacity };
+        return { fresh, stale: out.classList.contains("stale"), tip: out.title, op: getComputedStyle(out.querySelector(".rg-save-text")).opacity };      // (round 104: the text is dimmed, not the line: its folder button stays as it is)
     });
+    check(`${M}: …and the folder button stays on, not dimmed with the text`, await page.evaluate(() => { const b = document.querySelector(".rg-save-out .rg-save-reveal"); return !b.disabled && +getComputedStyle(b).opacity > 0.8; }));
     check(`${M}: after a setting change the readout is dimmed and says it's from the last run (${stale.op})`,
         stale.fresh && stale.stale && /^From the last run/.test(stale.tip) && +stale.op < 0.6);
     // the filename token
