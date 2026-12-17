@@ -6,6 +6,7 @@
 // inputs are hidden until they are ticked in the node's inputs list (the cable button on the right of the node's input
 // rows, just above filename_prefix).
 import { app } from "../../scripts/app.js";
+import { api } from "../../scripts/api.js";
 import { getSetting, SET, keepWidgetValuesByName, svgIcon, socksStyle, widgetSockets } from "./rg_shared.js";
 
 const NODE = "Region-Genie_SaveImage";
@@ -31,18 +32,30 @@ const META = [
 ];
 const META_TYPE = Object.fromEntries(META.map(([n, t]) => [n, t]));
 let panel = null;                                    // one inputs list at a time, on the whole page
+// Show in File Explorer (round 104): what the server says about itself, asked once: whether this browser is on the
+// computer ComfyUI runs on (only there can a file manager be opened) and which system that is (for the button's name)
+let HOST = null, hostAsked = null;
+const hostWaiting = new Set();
+function hostInfo() {
+    hostAsked ||= api.fetchApi("/region_genie/reveal_info").then((r) => r.json()).catch(() => ({ local: true, os: "" }))
+        .then((j) => { HOST = { local: j?.local !== false, os: String(j?.os || "") }; for (const f of hostWaiting) f(); hostWaiting.clear(); });
+    return hostAsked;
+}
+const revealWord = () => (HOST?.os === "win32" ? "Show in File Explorer" : HOST?.os === "darwin" ? "Show in Finder" : "Show in the file manager");
 const TOP_H = 0;                                     // the height of the row that carries the inputs-list button
 const CSS = `
 .rg-save-out { display:flex; align-items:center; gap:6px; height:20px; padding:0 4px; box-sizing:border-box; overflow:hidden;
   white-space:nowrap; text-overflow:ellipsis; font:12px sans-serif; color:var(--input-text,#ddd); opacity:.85; }
 .rg-save-out .rg-save-note { color:var(--rg-on,#d9a441); overflow:hidden; text-overflow:ellipsis; }
-.rg-save-out.stale { opacity:.45; }
+.rg-save-out.stale .rg-save-text { opacity:.5; }
+.rg-save-reveal:disabled { opacity:.35; cursor:default; }
+.rg-save-reveal:not(:disabled):hover { border-color:var(--rg-accent,#5b8fd0); }
 .rg-save-text { display:flex; align-items:center; gap:6px; flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; }
 .rg-save-top { position:relative; height:0; overflow:visible; pointer-events:none; }
 .rg-save-top .rg-save-socks { position:absolute; right:6px; bottom:3px; pointer-events:auto; }
-.rg-save-socks { flex:0 0 auto; margin-left:auto; width:20px; height:18px; padding:0; display:inline-flex; align-items:center; justify-content:center;
+.rg-save-socks, .rg-save-reveal { flex:0 0 auto; margin-left:auto; width:20px; height:18px; padding:0; display:inline-flex; align-items:center; justify-content:center;
   background:var(--comfy-input-bg,#222); color:inherit; border:1px solid var(--border-color,#555); border-radius:4px; cursor:pointer; }
-.rg-save-socks svg { width:13px; height:13px; display:block; pointer-events:none; }
+.rg-save-socks svg, .rg-save-reveal svg { width:13px; height:13px; display:block; pointer-events:none; }
 .rg-save-socks.on { background:var(--rg-accent-fill,#3a6ea5); border-color:var(--rg-accent,#5b8fd0); color:#fff; }
 `;
 
@@ -168,6 +181,40 @@ app.registerExtension({
             out.className = "rg-save-out";
             out.title = "The saved files and their sizes show here after a run";
             const outText = document.createElement("span"); outText.className = "rg-save-text"; out.appendChild(outText);
+            // ---- Show in File Explorer (round 104; the owner's choice: one button, a batch selects all its images).
+            // The images of the last run are kept here, not in the workflow; the server opens the file manager (reveal.py)
+            const revBtn = document.createElement("button");
+            revBtn.type = "button"; revBtn.className = "rg-save-reveal"; revBtn.innerHTML = svgIcon("folderOpen");
+            let revFiles = [], flashTimer = 0;
+            const revSync = () => {
+                const word = revealWord(), n = revFiles.length;
+                revBtn.disabled = !n || HOST?.local === false;
+                revBtn.setAttribute("aria-label", word);
+                revBtn.title = HOST?.local === false ? `${word}: It opens on the computer ComfyUI runs on, so this works only from that computer.`
+                    : !n ? `${word}: Nothing is saved yet. Run the workflow first.`
+                    : n === 1 ? `${word}: Opens the folder with ${revFiles[0].filename} selected, in front of the browser.`
+                    : `${word}: Opens the folder with the ${n} images of the last run selected, in front of the browser.`;
+            };
+            // a short message on the line (the file is gone, the folder opened without a selection): 6 seconds
+            const flash = (text) => {
+                out.querySelector(".rg-save-flash")?.remove(); clearTimeout(flashTimer);
+                const n = document.createElement("span"); n.className = "rg-save-note rg-save-flash"; n.textContent = text; outText.appendChild(n);
+                flashTimer = setTimeout(() => n.remove(), 6000);
+            };
+            for (const ev of ["pointerdown", "mousedown", "dblclick"]) revBtn.addEventListener(ev, (e) => e.stopPropagation());
+            revBtn.addEventListener("click", async (e) => {
+                e.preventDefault(); e.stopPropagation();
+                if (revBtn.disabled || !revFiles.length) return;
+                try {
+                    const r = await api.fetchApi("/region_genie/reveal", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ files: revFiles }) });
+                    const j = await r.json().catch(() => ({}));
+                    if (!r.ok || j.error) flash(j.error || "The file manager could not be opened.");
+                    else if (j.selected === false) flash("The folder is open. This file manager cannot be told which file to select.");
+                } catch (err) { flash("The file manager could not be opened."); }
+            });
+            out.appendChild(revBtn);
+            revSync();
+            if (!HOST) { hostWaiting.add(revSync); hostInfo(); }
 
             // ---- the optional inputs for the settings text (round 44). A node shows those listed in its property
             // rg_meta_inputs, and any that is connected. The Python node declares all of them, so a new node has them
@@ -291,6 +338,10 @@ app.registerExtension({
                 const x = onExec?.apply(this, arguments);
                 const s = message?.rg_saved?.[0];
                 if (s) {
+                    // the images this run saved (a JPEG's .json isn't among them): what the folder button shows
+                    revFiles = (message.images || []).filter((f) => f?.filename && (f.type || "output") === "output").map((f) => ({ filename: f.filename, subfolder: f.subfolder || "" }));
+                    out.querySelector(".rg-save-flash")?.remove();
+                    revSync();
                     // the images' total; the JPEG .json files (the workflow) separately
                     const isJson = (f) => /\.json$/i.test(f.name), sum = (a) => a.reduce((t, f) => t + (f.bytes || 0), 0);
                     const imgs = (s.files || []).filter((f) => !isJson(f)), jsons = (s.files || []).filter(isJson);

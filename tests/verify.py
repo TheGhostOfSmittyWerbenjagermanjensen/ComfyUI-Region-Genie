@@ -58,7 +58,7 @@ RULES = [
      "a real run, the size row, old workflows or wildcards may be touched"),
     ("real_fields_popups.cjs", BOTH, ("js/editor/*.js", "js/rg_shared.js", "js/region_genie.js"), None, "the editor changed"),
     ("real_middle_pan.cjs", BOTH, ("js/editor/pointer.js", "js/editor/core.js", "js/editor/list.js", "js/rg_shared.js"), r"middle|button === 1|pointerdown", "the middle mouse button on the node may be touched"),
-    ("real_save_image.cjs", BOTH, ("save_image.py", "js/save_image.js", "gen_params.py"), None, "the save node changed"),
+    ("real_save_image.cjs", BOTH, ("save_image.py", "js/save_image.js", "gen_params.py", "reveal.py"), None, "the save node changed"),
     ("real_tooltips.cjs", BOTH, ANY_JS + ("*.py", "tests/tooltip_rules.cjs"), r"title|tooltip|keyTitle|keyed\(", "a tooltip changed"),
     ("real_settings.cjs", ("",), ("js/rg_settings_window.js", "js/rg_keys.js"), None, "the settings window or the shortcut list changed"),
     ("real_settings.cjs", ("",), ANY_JS, r"\bSET\.|RegionGenie\.|SETTINGS_PAGES|addSetting", "a Setting changed"),
@@ -200,8 +200,12 @@ def start_server(comfy, restart=False):
     if server_up():
         return True
     log = open(os.path.join(comfy, "comfy.log"), "w")
+    # RG_TEST_REVEAL: Save Image's "Show in File Explorer" writes the paths to this file and opens nothing (reveal.py)
+    told = os.path.join(ROOT, "tests", "out", "verify", "reveal.txt")
+    os.makedirs(os.path.dirname(told), exist_ok=True)
     subprocess.Popen([sys.executable, "main.py", "--cpu", "--listen", "127.0.0.1", "--port", "8188"], cwd=comfy,
-                     stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
+                     stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True,
+                     env={**os.environ, "RG_TEST_REVEAL": told})
     for _ in range(120):
         if server_up():
             return True

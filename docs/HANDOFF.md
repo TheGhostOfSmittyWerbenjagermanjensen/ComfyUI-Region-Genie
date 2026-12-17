@@ -401,6 +401,13 @@ The owner's choices on the six items left from the round-33 review (see the chan
 
 ## 6. How it was tested (for the next session)
 
+**Round 104: Show in File Explorer on Save Image** (`reveal.py`, `js/save_image.js`):
+- The folder button at the right end of the saved-files line (the owner's choice, option A of the mock-up https://claude.ai/artifact/LV1EmSnB9xps8earNgn1SM): one button, no list. A batch selects all its images; a JPEG's `.json` is not selected (the button takes `message.images`, which never has it). The files of the last run are kept on the node only, not in the workflow.
+- `reveal.py` is the owner's own way from Datasetup (`datasetup_server.py`), brought over: Windows asks the shell (`SHOpenFolderAndSelectItems`; several files: the folder's id list and each file's last id) and then brings the Explorer window in front of the browser (`_windows_to_front`: the window is found by its title, `explorer_window`; `AttachThreadInput` around `SetForegroundWindow`); `explorer /select` is the fallback. macOS `open -R`, Linux `FileManager1.ShowItems`, else `xdg-open` on the folder (`selected: false`, said on the line).
+- Routes `GET /region_genie/reveal_info` (`local`, `os`; `test` when in test mode) and `POST /region_genie/reveal` (`files: [{filename, subfolder}]`): only a browser on the same computer (loopback), only paths inside ComfyUI's output folder (`output_paths`: no `..`, no absolute path; links inside the output folder are followed, as people keep pictures on other drives that way).
+- `RG_TEST_REVEAL=<file>`: nothing is opened, the paths are written to the file. `verify.py` starts ComfyUI with it; `real_save_image.cjs` clicks the button only when the server says it is in that mode.
+- Not testable in a cloud session: every real file manager (Windows above all: the window in front, several files selected).
+
 **Round 103: sockets, loading, the middle button, Select:**
 - `input.link` is deprecated in newer frontends (1.59.1: a getter by the input's number; `= null` disconnects). Don't read it while a node is being shaped for loading, and never set it. `linkedIn()` is fine once a node is loaded. The remaining readers are `removeIn`, `renumberLinks`, `linkedIn` in `sockets.js`.
 - A hidden widget's socket: `widgetSockets(node)` (`rg_shared.js`) for nodes that show and hide fields; on the main node `syncBgSocket` (the only field hidden there that isn't removed for good in `core.js`). A new hidden field needs one of the two, or its socket stays on the node and takes wires.

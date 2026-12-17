@@ -13,6 +13,8 @@ quality settings, to keep generated images smaller on disk.
   run: the **cable button** above `filename_prefix`, on the right, lists optional inputs to connect such values to.
 - `no_metadata` (off by default): on, the file holds only the picture: no workflow, no prompt, no settings text,
   and no `.json` next to a JPEG. It turns `a1111_metadata` off.
+- After a run the node shows what it saved and its size. The **folder button** at the end of that line shows the saved
+  image (all images of a batch) in your file manager, selected. It works in a browser on the computer ComfyUI runs on.
 - The defaults for new nodes are in **Settings > Region Genie > Save Image**.
 
 The full manual: [Save Image (Region Genie)](https://github.com/TheGhostOfSmittyWerbenjagermanjensen/ComfyUI-Region-Genie/blob/main/docs/save-image.md).
