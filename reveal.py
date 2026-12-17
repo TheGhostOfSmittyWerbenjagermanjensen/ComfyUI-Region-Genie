@@ -160,7 +160,7 @@ def reveal(paths):
     manager could be started."""
     paths = [p for p in paths if os.path.isfile(p)]
     if not paths:
-        raise ValueError("That file is not there any more.")
+        raise ValueError("Image not found.")
     test = os.environ.get("RG_TEST_REVEAL")                 # for the automated checks: a file that is told instead
     if test:
         with open(test, "a", encoding="utf-8") as f:

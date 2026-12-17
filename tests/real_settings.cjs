@@ -32,7 +32,7 @@ for (const sub of ["loras", "controlnet"]) {
     await page.waitForFunction(() => window.app?.graph && window.app?.extensionManager?.setting, null, { timeout: 90000 });
     await sleep(2500);
     for (let i = 0; i < 3; i++) { await page.keyboard.press("Escape"); await sleep(300); }
-    const lists = await page.evaluate(async () => (await (await fetch("/models/loras")).json()).filter((x) => /rgtest_/.test(x)));
+    const lists = await page.evaluate(async () => (await (await fetch("/models/loras")).json()).filter((x) => /rgtest_/.test(x) && x !== "rgtest_layering.safetensors"));      // (that one is setup_real_comfy.sh's, for real_layering.cjs)
     check(`the odd file names are listed by ComfyUI (${lists.length})`, lists.length === ODD.length + BIG.length);
     // a set value with odd characters must show too
     await page.evaluate(async () => { const s = window.app.extensionManager.setting; await s.set("RegionGenie.ModelFiles.Browse", false);

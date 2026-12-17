@@ -42,6 +42,7 @@ SCRIPTS="$DIR/custom_nodes/ComfyUI-Custom-Scripts"
 mkdir -p "$SCRIPTS/user" "$DIR/models/loras"
 [ -s "$SCRIPTS/user/autocomplete.txt" ] || printf "blue_sky\nblack_cat\nblonde_hair\nblush\nblurry_background\n" > "$SCRIPTS/user/autocomplete.txt"
 [ -e "$DIR/models/loras/rgtest_layering.safetensors" ] || : > "$DIR/models/loras/rgtest_layering.safetensors"
+[ -e "$DIR/models/loras/flux1-depth-dev-lora.safetensors" ] || : > "$DIR/models/loras/flux1-depth-dev-lora.safetensors"   # real_settings.cjs looks it up in a file menu
 
 echo "== rgthree-comfy with its menu folders on, and LoRA files in sub-folders (tests/real_menu_search.cjs)"
 RGTHREE="$DIR/custom_nodes/rgthree-comfy"
@@ -56,6 +57,19 @@ mkdir -p "$DIR/input"
 [ -e "$DIR/input/rg_test.png" ] || python3 -c "from PIL import Image; Image.new('RGB', (768, 512), (90, 140, 200)).save('$DIR/input/rg_test.png')"
 
 [ -e "$DIR/input/rg_demo.png" ] || python3 "$PACK/tests/demo_image.py" "$DIR/input/rg_demo.png"      # the manual's Save Image picture (shot_readme.cjs)
+
+echo "== ComfyUI-Custom-Scripts' image strip off (it lies over the node's buttons at the bottom of the page)"
+python3 - "$DIR/user/default/comfy.settings.json" <<'PY'
+import json, os, sys
+p = sys.argv[1]
+os.makedirs(os.path.dirname(p), exist_ok=True)
+try:
+    d = json.load(open(p))
+except (OSError, ValueError):
+    d = {}
+d["pysssss.ImageFeed.Location"] = "hidden"
+json.dump(d, open(p, "w"), indent=4)
+PY
 
 if [ "$START" = 1 ]; then
     echo "== starting ComfyUI on 127.0.0.1:$PORT (log: $DIR/comfy.log)"

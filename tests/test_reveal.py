@@ -59,7 +59,7 @@ try:
     said = ""
 except ValueError as e:
     said = str(e)
-check(f"only files that are gone: said so ({said})", said == "That file is not there any more.")
+check(f"only files that are gone: said so ({said})", said == "Image not found.")
 del os.environ["RG_TEST_REVEAL"]
 
 # ---------------------------------------------------------------- which Explorer window shows the folder (by its title)

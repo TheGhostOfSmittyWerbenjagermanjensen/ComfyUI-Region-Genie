@@ -165,7 +165,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     for (const p of shownFiles.slice(1)) fs.unlinkSync(p);
     if (host.test) { await page.locator(".rg-save-out .rg-save-reveal").first().click(); await sleep(600); }
     const goneMsg = await page.evaluate(() => document.querySelector(".rg-save-out .rg-save-flash")?.textContent || "");
-    check(`${M}: a deleted picture is left out (${oneLeft.length} shown); with all of them gone the line says so (${goneMsg})`, oneLeft.length === 1 && oneLeft[0] === shownFiles[1] && goneMsg === "That file is not there any more.");
+    check(`${M}: a deleted picture is left out (${oneLeft.length} shown); with all of them gone the line says so (${goneMsg})`, oneLeft.length === 1 && oneLeft[0] === shownFiles[1] && goneMsg === "Image not found.");
     r = await queue("avif");
     check(`${M}: avif run`, ls("avif").length === 2 && /AVIF q80/.test(r.text));
     // EXR (round 14): ComfyUI's own encoder; scene-linear float, the mask as alpha, the workflow in the header
