@@ -143,7 +143,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     check(`${M}: after a run of two images the button is on and says it selects both (${rb.tip})`, !rb.off && rb.tip === `${WORD}: Opens the folder with the 2 images of the last run selected, in front of the browser.`);
     let shownFiles = await clickRev();
     check(`${M}: a click shows both images of the run, in the run's folder (${shownFiles.map((p) => path.basename(p)).join(", ")})`,
-        shownFiles.length === 2 && shownFiles.every((p, i) => p === path.join(OUT, run, `png_0000${i + 1}_.png`)));
+        shownFiles.length === 2 && shownFiles.every((p, i) => p === path.join(OUT, run, `png_0000${i + 1}.png`)));
     r = await queue("webp");
     check(`${M}: webp run`, ls("webp").length === 2 && /WebP q90/.test(r.text));
     r = await queue("jpeg");
@@ -158,7 +158,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     // (the JPEG run above wrote a .json beside each picture: the button shows the pictures only)
     shownFiles = await clickRev();
     check(`${M}: after the JPEG run a click shows the two JPEGs, not their .json files (${shownFiles.map((p) => path.basename(p)).join(", ")})`,
-        shownFiles.length === 2 && shownFiles.every((p) => /jpeg_0000\d_\.jpe?g$/.test(p)) && fs.readdirSync(path.join(OUT, run)).some((f) => /^jpeg_.*\.json$/.test(f)));
+        shownFiles.length === 2 && shownFiles.every((p) => /jpeg_0000\d\.jpe?g$/.test(p)) && fs.readdirSync(path.join(OUT, run)).some((f) => /^jpeg_.*\.json$/.test(f)));
     // the first picture deleted: the other is still shown; both gone: said on the line
     for (const p of shownFiles.slice(0, 1)) fs.unlinkSync(p);
     const oneLeft = await clickRev();

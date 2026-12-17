@@ -55,6 +55,8 @@ echo "== a test image in the input folder (real_smoke.cjs, real_sockets.cjs)"
 mkdir -p "$DIR/input"
 [ -e "$DIR/input/rg_test.png" ] || python3 -c "from PIL import Image; Image.new('RGB', (768, 512), (90, 140, 200)).save('$DIR/input/rg_test.png')"
 
+[ -e "$DIR/input/rg_demo.png" ] || python3 "$PACK/tests/demo_image.py" "$DIR/input/rg_demo.png"      # the manual's Save Image picture (shot_readme.cjs)
+
 if [ "$START" = 1 ]; then
     echo "== starting ComfyUI on 127.0.0.1:$PORT (log: $DIR/comfy.log)"
     # detached: its own output goes to the log, so this script (and a pipe it writes to) can finish

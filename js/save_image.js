@@ -53,9 +53,9 @@ const CSS = `
 .rg-save-text { display:flex; align-items:center; gap:6px; flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; }
 .rg-save-top { position:relative; height:0; overflow:visible; pointer-events:none; }
 .rg-save-top .rg-save-socks { position:absolute; right:6px; bottom:3px; pointer-events:auto; }
-.rg-save-socks { flex:0 0 auto; margin-left:auto; width:20px; height:18px; padding:0; display:inline-flex; align-items:center; justify-content:center;
+.rg-save-socks, .rg-save-reveal { flex:0 0 auto; margin-left:auto; width:20px; height:18px; padding:0; display:inline-flex; align-items:center; justify-content:center;
   background:var(--comfy-input-bg,#222); color:inherit; border:1px solid var(--border-color,#555); border-radius:4px; cursor:pointer; }
-.rg-save-socks svg { width:13px; height:13px; display:block; pointer-events:none; }
+.rg-save-socks svg, .rg-save-reveal svg { width:13px; height:13px; display:block; pointer-events:none; }
 .rg-save-socks.on { background:var(--rg-accent-fill,#3a6ea5); border-color:var(--rg-accent,#5b8fd0); color:#fff; }
 `;
 
@@ -184,7 +184,7 @@ app.registerExtension({
             // ---- Show in File Explorer (round 104; the owner's choice: one button, a batch selects all its images).
             // The images of the last run are kept here, not in the workflow; the server opens the file manager (reveal.py)
             const revBtn = document.createElement("button");
-            revBtn.type = "button"; revBtn.className = "rg-save-socks rg-save-reveal"; revBtn.innerHTML = svgIcon("folderOpen");
+            revBtn.type = "button"; revBtn.className = "rg-save-reveal"; revBtn.innerHTML = svgIcon("folderOpen");
             let revFiles = [], flashTimer = 0;
             const revSync = () => {
                 const word = revealWord(), n = revFiles.length;
