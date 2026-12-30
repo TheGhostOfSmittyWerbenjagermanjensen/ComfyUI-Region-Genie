@@ -32,6 +32,11 @@ Saves images to ComfyUI's output folder like ComfyUI's Save Image (Advanced), wi
   - Files are numbered `ComfyUI_00001.png`, `ComfyUI_00002.jpg` … (one count for all formats, upper / lower case ignored, and an existing file is never overwritten).
   - `%batch_num%` is the image's place in the batch.
 - **After a run** the node shows what it saved and how big it is, e.g. `PNG 9 · 1.42 MB` or `4 × WebP q90 · 1.9 MB total`.
+- **The folder button** at the end of that line shows the saved image in your system's file manager (File Explorer, Finder, or the one your Linux desktop uses), selected, in front of the browser.
+  - A run that saved several images selects all of them. A JPEG's workflow `.json` is not selected.
+  - It shows the files of the last run, also after you change a setting. Before the first run it is greyed.
+  - The file manager opens on the computer ComfyUI runs on, so the button works only in a browser on that computer; from another one it is greyed and says so.
+  - On Linux, a file manager that cannot be told which file to select opens the folder, and the line says so.
   - JPEG's `.json` files show separately (`2 × JPEG q90 · 1.1 MB total + 2 .json · 8.2 KB`), and notes in yellow.
   - Hover it for each file and its size.
   - When you change a setting afterwards, it dims until the next run (it shows the last run's files, not what the new setting would give).

@@ -20,6 +20,7 @@ from . import region_select  # noqa: F401  (Select object: SAM 3.1 routes)
 from . import pose_detect  # noqa: F401  (the Pose tool's "From the image": the SDPose route)
 from . import wildcards  # noqa: F401  (wildcards through Impact Pack: list / preview routes)
 from . import model_paths  # noqa: F401  (model files anywhere: the Settings folder browser route)
+from . import reveal  # noqa: F401  (Save Image: show the saved files in the file manager)
 
 WEB_DIRECTORY = "./js"
 

@@ -52,7 +52,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
             for (const v of [keep, "0.95", "1.25", "-0.75", "12", "128", "1024", "16384"]) {
                 i.value = v;
                 const cs = getComputedStyle(i); cv.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-                const room = i.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 16;   // the spin arrows
+                // the room for the digits: the field's own content width less the spin arrows. (Round 104: taken from the
+                // computed width. clientWidth, used before, left the padding out in the browser of the rebuilt test
+                // machine, so every field came out 8 px too narrow by this sum.)
+                const box = parseFloat(cs.width) - (cs.boxSizing === "border-box" ? parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) : 0);
+                const room = box - 16;   // the spin arrows
                 if (cv.measureText(v).width > room) bad.push(`${(i.title || i.className).slice(0, 30)}: '${v}'`);
             }
             i.value = keep;
@@ -309,7 +313,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const genAfter = await page.evaluate(() => !!document.querySelector(".rg-row.ctrl.edit"));
     await page.evaluate(async () => window.app.extensionManager.setting.set("RegionGenie.Edit.LoRA.MOSS", "(none)"));
     fsx.unlinkSync(editFile);
-    check(`${M}: Edit row: only in Edit Mode, names the model, a file field (no dropdown, no Browse… by default) (${er0.text.slice(0, 60)})`,
+    check(`${M}: Edit row: only in Edit Mode, names the model, a file field (no dropdown, no Browse… by default) (${er0.text.slice(0, 60)}; ${JSON.stringify({ genRow, field: er0.field, browse: er0.browse, select: er0.select, genAfter })})`,
         !genRow && /^Edit MOSS-Image:/.test(er0.text) && er0.field && !er0.browse && !er0.select && !genAfter);
     check(`${M}: the Edit row's field opens ComfyUI's menu on the model folders (${menu0.join(" | ")})`,
         menu0[0] === "None" && menu0.some((t) => /^(📁 )?controlnet/.test(t)) && menu0.some((t) => /^(📁 )?loras/.test(t)));
